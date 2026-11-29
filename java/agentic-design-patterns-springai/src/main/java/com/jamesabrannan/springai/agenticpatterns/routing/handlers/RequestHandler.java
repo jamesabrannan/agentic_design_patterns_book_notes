@@ -14,6 +14,15 @@ public abstract class RequestHandler {
         this.chatClient = chatClient;
         logger.debug("{} initialized with the shared ChatClient", getClass().getSimpleName());
     }
-
-    public abstract String handle(String request);
+    
+    public String handle(String request, String instructions)
+    {
+    	logger.debug("Sending handler instructions and user request to the model");
+    	String response = chatClient.prompt()
+    			.system(instructions)
+                .user(request)
+                .call()
+                .content();
+    	return response;
+    }
 }

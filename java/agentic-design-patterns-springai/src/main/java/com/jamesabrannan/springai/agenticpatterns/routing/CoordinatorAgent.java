@@ -70,9 +70,9 @@ public class CoordinatorAgent {
     private String routeRequest(RequestCategory requestCategory, String request) {
         logger.debug("Routing request to {} handler", requestCategory);
         return switch (requestCategory) {
-            case INFO -> infoHandler.handle(request);
-            case BOOKING -> bookingHandler.handle(request);
-            case UNCLEAR -> unclearHandler.handle(request);
+            case INFO -> infoHandler.handle(request, InfoHandler.INSTRUCTIONS);
+            case BOOKING -> bookingHandler.handle(request, BookingHandler.INSTRUCTIONS);
+            case UNCLEAR -> unclearHandler.handle(request, UnclearHandler.INSTRUCTIONS);
         };
     }
 }

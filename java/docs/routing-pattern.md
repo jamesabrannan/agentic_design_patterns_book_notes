@@ -632,10 +632,10 @@ flowchart TD
     H --> I[Model classifies request using coordinator instructions]
     I --> J[Check text and convert to RequestCategory]
     J --> K{Private routeRequest switch}
-    K -->|BOOKING| L[BookingHandler.handle]
-    K -->|INFO| M[InfoHandler.handle]
-    K -->|UNCLEAR| N[UnclearHandler.handle]
-    L --> O[Model answers using selected handler instructions]
+    K -->|BOOKING| L[bookingHandler.handle with BookingHandler.INSTRUCTIONS]
+    K -->|INFO| M[infoHandler.handle with InfoHandler.INSTRUCTIONS]
+    K -->|UNCLEAR| N[unclearHandler.handle with UnclearHandler.INSTRUCTIONS]
+    L --> O[Inherited RequestHandler.handle calls model with supplied instructions]
     M --> O
     N --> O
     O --> P[Return answer through coordinator to service]
@@ -680,16 +680,16 @@ classDiagram
     class RequestHandler {
         <<abstract>>
         #chatClient : ChatClient
-        +handle(String request) String
+        +handle(String request, String instructions) String
     }
     class BookingHandler {
-        +handle(String request) String
+        +INSTRUCTIONS : String$
     }
     class InfoHandler {
-        +handle(String request) String
+        +INSTRUCTIONS : String$
     }
     class UnclearHandler {
-        +handle(String request) String
+        +INSTRUCTIONS : String$
     }
     AgenticpatternsApplication ..|> CommandLineRunner
     AgenticpatternsApplication --> RoutingExampleService : injected
@@ -706,7 +706,7 @@ classDiagram
     UnclearHandler --|> RequestHandler
 ```
 
-Inheritance arrows show that handlers extend an abstract class, rather than implement the interface used by the direct SDK example. Each concrete handler receives the same `ChatClient` bean through its constructor and passes it to `super(chatClient)`.
+Inheritance arrows show that handlers extend an abstract class, rather than implement the interface used by the direct SDK example. Each concrete handler receives the same `ChatClient` bean through its constructor and passes it to `super(chatClient)`. The subclasses expose their own `public static final INSTRUCTIONS` constants and inherit the concrete two-argument `handle()` method from `RequestHandler`; they do not override it.
 
 ### 1. Configuration and the shared ChatClient
 
@@ -791,20 +791,34 @@ After conversion, `handleRequest()` calls this private method and returns the se
 private String routeRequest(RequestCategory requestCategory, String request) {
     logger.debug("Routing request to {} handler", requestCategory);
     return switch (requestCategory) {
-        case INFO -> infoHandler.handle(request);
-        case BOOKING -> bookingHandler.handle(request);
-        case UNCLEAR -> unclearHandler.handle(request);
+        case INFO -> infoHandler.handle(request, InfoHandler.INSTRUCTIONS);
+        case BOOKING -> bookingHandler.handle(request, BookingHandler.INSTRUCTIONS);
+        case UNCLEAR -> unclearHandler.handle(request, UnclearHandler.INSTRUCTIONS);
     };
 }
 ```
 
-This Java 17 switch expression covers every current enum constant without a default branch. Adding a category requires updating the exhaustive switch when recompiling. Selection is Java control flow; Spring AI supplies the model call, not a conditional workflow builder.
+This Java 17 switch expression covers every current enum constant without a default branch. Adding a category requires updating the exhaustive switch when recompiling. The coordinator selects both the handler instance and its instructions. Each branch invokes the inherited `handle(request, instructions)` method with the original request and the matching class's `INSTRUCTIONS` constant. Selection is Java control flow; Spring AI supplies the model call, not a conditional workflow builder.
 
 The service does not need to know which handler ran. The return path is handler to coordinator to service, with the final answer carried as a `String`.
 
 ### 5. The abstract handler and specialized prompts
 
-[RequestHandler](../agentic-design-patterns-springai/src/main/java/com/jamesabrannan/springai/agenticpatterns/routing/handlers/RequestHandler.java) holds a `protected final ChatClient` and declares `public abstract String handle(String request)`. Its constructor stores the client and logs the concrete handler type. It does not implement a shared model-call method; each subclass defines its own execution explicitly.
+[RequestHandler](../agentic-design-patterns-springai/src/main/java/com/jamesabrannan/springai/agenticpatterns/routing/handlers/RequestHandler.java) remains an abstract class, but its `handle(String request, String instructions)` method is concrete. Its constructor stores the shared client in a `protected final ChatClient` field and logs the concrete handler type. The common model-call implementation is:
+
+```java
+public String handle(String request, String instructions) {
+    logger.debug("Sending handler instructions and user request to the model");
+    String response = chatClient.prompt()
+            .system(instructions)
+            .user(request)
+            .call()
+            .content();
+    return response;
+}
+```
+
+Each concrete subclass contains its own `public static final String INSTRUCTIONS` and a constructor that calls `super(chatClient)`. The subclasses inherit `handle()` without overriding it, so the model-call code is defined once in the base class. The instructions used for a call come from the method argument supplied by the coordinator; the base class does not select a subclass's constant automatically.
 
 | Class | Instructions |
 | --- | --- |
@@ -812,7 +826,7 @@ The service does not need to know which handler ran. The return path is handler 
 | [InfoHandler](../agentic-design-patterns-springai/src/main/java/com/jamesabrannan/springai/agenticpatterns/routing/handlers/InfoHandler.java) | Briefly answer general knowledge questions, acknowledge uncertainty, and avoid live-search claims or follow-up questions. |
 | [UnclearHandler](../agentic-design-patterns-springai/src/main/java/com/jamesabrannan/springai/agenticpatterns/routing/handlers/UnclearHandler.java) | Reply only `Your request was unclear.` without questions. |
 
-Each handler uses the same call sequence as the coordinator, but with its own `INSTRUCTIONS`. Both calls need `.user(request)`: the coordinator classifies the original request, and the selected handler answers that same request in a separate model interaction. The handler does not automatically inherit messages from the classifier.
+The inherited handler method uses the same call sequence as the coordinator, but receives the selected handler's instructions through its `instructions` parameter. Both calls need `.user(request)`: the coordinator classifies the original request, and the selected handler answers that same request in a separate model interaction. The handler does not automatically inherit messages from the classifier.
 
 There are no booking tools, web searches, or external business actions. The unclear handler deliberately makes a model call despite requesting fixed wording. Prompts influence behavior but do not guarantee an exact answer.
 
@@ -825,7 +839,7 @@ There are no booking tools, web searches, or external business actions. The uncl
 | Prompt definition | Annotated interfaces. | Instructions and input passed to text service. | `.system(...)` and `.user(...)` per call. |
 | Category conversion | Framework returns enum. | Explicit string-to-enum conversion. | Explicit string-to-enum conversion with contextual failure messages. |
 | Handler selection | Conditional workflow predicates. | Switch in `RoutingExample`. | Private switch in `CoordinatorAgent`. |
-| Handler contract | Interfaces with generated implementations. | Classes implementing an interface. | Classes extending an abstract base. |
+| Handler contract | Interfaces with generated implementations. | Classes implementing an interface. | Subclasses inherit concrete `handle(request, instructions)` from an abstract base. |
 | Demo entry point | Java `main()`. | Java `main()`. | Spring Boot `CommandLineRunner`. |
 | Normal calls per request | Two. | Two. | Two. |
 
@@ -837,11 +851,11 @@ Run `com.jamesabrannan.springai.agenticpatterns.AgenticpatternsApplication` in E
 
 The module POM declares Java 17, Spring Boot `4.2.0`, and Spring AI `2.1.0-M1`. It includes the OpenAI model starter and Log4j 2 starter; Spring Shell is not required or included. These are the versions declared by this source, rather than recommendations to upgrade to them.
 
-[log4j2-spring.xml](../agentic-design-patterns-springai/src/main/resources/log4j2-spring.xml) enables DEBUG for `com.jamesabrannan.springai.agenticpatterns` and INFO for the root logger. Application logs show bean initialization, classification, category conversion, delegation, and completion. INFO blocks make each sample request and answer prominent. Credentials and raw HTTP payloads are not logged. This detailed tracing is intentional for the learning demo.
+[log4j2-spring.xml](../agentic-design-patterns-springai/src/main/resources/log4j2-spring.xml) enables DEBUG for `com.jamesabrannan.springai.agenticpatterns` and INFO for the root logger. Application logs show bean initialization, classification, category conversion, delegation, and completion. `RequestHandler` logs the shared model-call step; the concrete handler subclasses no longer define their own loggers or execution logs. INFO blocks make each sample request and answer prominent. Credentials and raw HTTP payloads are not logged. This detailed tracing is intentional for the learning demo.
 
 API failures and classification errors propagate and stop later samples. Unlike the direct SDK text service, the handlers do not add explicit completion, refusal, or blank-answer validation around `.content()`. The example has no conversation memory, real booking, live retrieval, or custom recovery workflow.
 
-The user reported that the example runs successfully. This section was checked against the current source; no build, unit tests, or live API requests were performed for this documentation update.
+An earlier version was reported to run successfully. The current handler refactoring was checked against the source for this documentation update; no build, unit tests, or live API requests were performed, so its runtime behavior was not revalidated.
 
 ## Design alternative: structured JSON classification
 
