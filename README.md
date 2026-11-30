@@ -4,6 +4,11 @@ This repository is a work in progress containing personal study notes and code e
 
 The collection currently includes **Java (langchain4, openapi-java, Spring AI)** and **n8n workflows**, exploring how the book's patterns can be implemented across languages, frameworks, and workflow platforms. Examples and explanations will be added and revised as I work through the book.
 
+## Blog articles
+
+- [Agentic Design Patterns Using Java – Routing Pattern](https://constructedtruth.com/2026/11/29/agentic-design-patterns-using-java-routing-pattern/)
+- [Agentic Design Patterns using N8N – Routing Pattern](https://constructedtruth.com/2026/11/29/agentic-design-patterns-using-n8n-routing-pattern/)
+
 ## About the book
 
 *Agentic Design Patterns: A Hands-On Guide to Building Intelligent Systems* by Antonio Gulli explores 21 patterns for building AI agents, including prompt chaining, routing, planning, memory, tool use, and multi-agent collaboration. It combines explanations with code examples to show how these patterns fit into practical agent workflows. This repository documents my study of those patterns in Java, and C#. See the [publisher's description](https://link.springer.com/book/10.1007/978-3-032-01402-3).
