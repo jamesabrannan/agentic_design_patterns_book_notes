@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import com.jamesabrannan.springai.agenticpatterns.pipeline.PipelineExampleService;
 import com.jamesabrannan.springai.agenticpatterns.routing.service.RoutingExampleService;
 
 @SpringBootApplication
@@ -14,10 +15,13 @@ public class AgenticpatternsApplication implements CommandLineRunner {
     private static final Logger logger = LoggerFactory.getLogger(AgenticpatternsApplication.class);
 
     private final RoutingExampleService routingExampleService;
+    private final PipelineExampleService pipelineExampleService;
 
-    public AgenticpatternsApplication(RoutingExampleService routingExampleService) {
+    public AgenticpatternsApplication(RoutingExampleService routingExampleService, PipelineExampleService
+    		pipelineExampleService) {
+    	
         this.routingExampleService = routingExampleService;
-        logger.debug("Application initialized with RoutingExampleService");
+        this.pipelineExampleService = pipelineExampleService;
     }
 
     public static void main(String[] args) {
@@ -32,7 +36,12 @@ public class AgenticpatternsApplication implements CommandLineRunner {
             logger.debug("Running routing example");
             routingExampleService.runExample();
             logger.debug("Routing example finished");
-        } else {
+        } else if (args.length > 0 && "PIPELINE".equalsIgnoreCase(args[0])) {
+            logger.debug("Running pipeline example");
+            pipelineExampleService.runExample();
+            logger.debug("Pipeline example finished");
+        } 
+        else {
             logger.info("No supported example selected; use ROUTING");
         }
     }

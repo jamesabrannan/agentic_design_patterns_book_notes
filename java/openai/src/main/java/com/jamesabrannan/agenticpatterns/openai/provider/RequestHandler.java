@@ -1,4 +1,4 @@
-package com.jamesabrannan.agenticpatterns.openai.routing;
+package com.jamesabrannan.agenticpatterns.openai.provider;
 
 /**
  * Defines the shared handler contract for the OpenAI routing example.

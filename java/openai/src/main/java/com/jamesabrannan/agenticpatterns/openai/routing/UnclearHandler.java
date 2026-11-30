@@ -1,6 +1,8 @@
 package com.jamesabrannan.agenticpatterns.openai.routing;
 
 import com.jamesabrannan.agenticpatterns.openai.provider.OpenAiTextService;
+import com.jamesabrannan.agenticpatterns.openai.provider.RequestHandler;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

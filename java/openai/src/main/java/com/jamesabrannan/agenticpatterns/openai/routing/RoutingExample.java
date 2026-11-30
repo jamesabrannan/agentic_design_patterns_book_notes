@@ -2,6 +2,7 @@ package com.jamesabrannan.agenticpatterns.openai.routing;
 
 import com.jamesabrannan.agenticpatterns.openai.provider.OpenAiTextService;
 import com.jamesabrannan.agenticpatterns.openai.provider.ProviderModelSettings;
+import com.jamesabrannan.agenticpatterns.openai.provider.RequestHandler;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import org.slf4j.Logger;

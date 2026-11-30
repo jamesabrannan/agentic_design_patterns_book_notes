@@ -3,6 +3,8 @@ package com.jamesabrannan.springai.agenticpatterns.routing.handlers;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 
+import com.jamesabrannan.springai.agenticpatterns.handler.RequestHandler;
+
 @Component
 public class BookingHandler extends RequestHandler {
 
