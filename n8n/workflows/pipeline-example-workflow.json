@@ -1,0 +1,203 @@
+{
+  "name": "Pipeline Example Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        -96
+      ],
+      "id": "a9156ce0-0c68-41b4-9992-fc0326d98c9e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"input\": \"Experience the power to take on your day with a laptop built around a 3.5 GHz octa-core processor and 16GB of RAM. Whether you’re moving between work projects, browsing your favorite sites, or enjoying your downtime, this combination puts capable performance at your fingertips.\\n\\nA spacious 1TB NVMe SSD gives you room for your documents, photos, applications, and media, along with fast access to the files you need. From your first task of the morning to your next creative project, this laptop brings processing power, memory, and storage together to help you keep moving.\",\n  \"extract\": \"Extract only technical specifications explicitly stated in the following text. Do not list missing specifications or add assumptions.\",\n  \"format\": \"Transform the following specifications into a JSON object with \\\"cpu\\\", \\\"memory\\\", and \\\"storage\\\" as keys. Return only the JSON object. Do not include Markdown code fences, explanations, or other text.\"\n  }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -608,
+        -96
+      ],
+      "id": "60fc1f32-f283-41c3-985a-a55a4bc7c347",
+      "name": "Format input and instructions"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -272,
+        96
+      ],
+      "id": "0292d070-a68d-4aa3-8416-f3b94264930c",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        96
+      ],
+      "id": "7926e803-3617-44fd-80e5-60cbc2b76eb1",
+      "name": "OpenAI Chat Model1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.extract }}",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "HumanMessagePromptTemplate",
+              "message": "={{ $json.input }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -272,
+        -96
+      ],
+      "id": "f8bdef67-c658-4c86-910a-7eb0c06835b4",
+      "name": "Extract specifications"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Format input and instructions').item.json.format }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "HumanMessagePromptTemplate",
+              "message": "={{ $json.text }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        96,
+        -96
+      ],
+      "id": "44383313-861b-48b6-bbbd-df412f81797e",
+      "name": "Format specifications"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"cpu\": {\n    \"frequency_ghz\": 3.5,\n    \"cores\": 8,\n    \"description\": \"octa-core\"\n  },\n  \"memory\": {\n    \"size_gb\": 16\n  },\n  \"storage\": {\n    \"size_tb\": 1,\n    \"type\": \"NVMe SSD\"\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        240,
+        96
+      ],
+      "id": "0abe8f1d-a5d2-400e-ae8c-1f5a2d1110d5",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Format input and instructions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format input and instructions": {
+      "main": [
+        [
+          {
+            "node": "Extract specifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract specifications",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Format specifications",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract specifications": {
+      "main": [
+        [
+          {
+            "node": "Format specifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Format specifications",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "active": false,
+  "pinData": {}
+}
