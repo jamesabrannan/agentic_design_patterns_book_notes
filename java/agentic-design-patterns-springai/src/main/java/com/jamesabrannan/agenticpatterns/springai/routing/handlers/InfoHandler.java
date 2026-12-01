@@ -1,9 +1,9 @@
-package com.jamesabrannan.springai.agenticpatterns.routing.handlers;
+package com.jamesabrannan.agenticpatterns.springai.routing.handlers;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 
-import com.jamesabrannan.springai.agenticpatterns.handler.RequestHandler;
+import com.jamesabrannan.agenticpatterns.springai.handler.RequestHandler;
 
 @Component
 public class InfoHandler extends RequestHandler {

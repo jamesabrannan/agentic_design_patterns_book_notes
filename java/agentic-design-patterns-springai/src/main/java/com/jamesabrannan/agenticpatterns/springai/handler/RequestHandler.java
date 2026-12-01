@@ -1,4 +1,4 @@
-package com.jamesabrannan.springai.agenticpatterns.handler;
+package com.jamesabrannan.agenticpatterns.springai.handler;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

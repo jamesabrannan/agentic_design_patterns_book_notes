@@ -1,11 +1,11 @@
-package com.jamesabrannan.springai.agenticpatterns.pipeline.handlers;
+package com.jamesabrannan.agenticpatterns.springai.pipeline.handlers;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.jamesabrannan.springai.agenticpatterns.handler.RequestHandler;
+import com.jamesabrannan.agenticpatterns.springai.handler.RequestHandler;
 
 @Component
 public class FormatHandler extends RequestHandler {

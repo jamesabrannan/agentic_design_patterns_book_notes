@@ -1,14 +1,14 @@
-package com.jamesabrannan.springai.agenticpatterns.routing;
+package com.jamesabrannan.agenticpatterns.springai.routing;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
 
-import com.jamesabrannan.springai.agenticpatterns.routing.handlers.BookingHandler;
-import com.jamesabrannan.springai.agenticpatterns.routing.handlers.InfoHandler;
-import com.jamesabrannan.springai.agenticpatterns.routing.handlers.RequestCategory;
-import com.jamesabrannan.springai.agenticpatterns.routing.handlers.UnclearHandler;
+import com.jamesabrannan.agenticpatterns.springai.routing.handlers.BookingHandler;
+import com.jamesabrannan.agenticpatterns.springai.routing.handlers.InfoHandler;
+import com.jamesabrannan.agenticpatterns.springai.routing.handlers.RequestCategory;
+import com.jamesabrannan.agenticpatterns.springai.routing.handlers.UnclearHandler;
 
 @Component
 public class CoordinatorAgent {

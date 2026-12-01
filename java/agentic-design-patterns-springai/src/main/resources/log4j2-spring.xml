@@ -6,7 +6,7 @@
     </Console>
   </Appenders>
   <Loggers>
-    <Logger name="com.jamesabrannan.springai.agenticpatterns" level="debug"/>
+    <Logger name="com.jamesabrannan.agenticpatterns.springai" level="debug"/>
     <Root level="info">
       <AppenderRef ref="Console"/>
     </Root>

@@ -1,4 +1,4 @@
-package com.jamesabrannan.springai.agenticpatterns.pipeline;
+package com.jamesabrannan.agenticpatterns.springai.pipeline;
 
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
