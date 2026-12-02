@@ -8,6 +8,18 @@ import org.slf4j.LoggerFactory;
 import com.jamesabrannan.agenticpatterns.springai.pipeline.handlers.ExtractHandler;
 import com.jamesabrannan.agenticpatterns.springai.pipeline.handlers.FormatHandler;
 
+/**
+ * Chains specification extraction and JSON formatting into a sequential pipeline.
+ *
+ * @file PipelineAgent.java
+ * @author James Brannan
+ * @date 2026-11-30
+ * @version 0.0.1-SNAPSHOT
+ * @since 0.0.1-SNAPSHOT
+ * @copyright Copyright (c) 2026 James Brannan.
+ * @license MIT License. See LICENSE in the project root for the full terms.
+ *          SPDX-License-Identifier: MIT
+ */
 @Component
 public class PipelineAgent {
 

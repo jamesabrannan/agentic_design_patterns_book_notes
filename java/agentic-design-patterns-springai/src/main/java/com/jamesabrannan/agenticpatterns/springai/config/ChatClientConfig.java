@@ -6,6 +6,8 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import com.jamesabrannan.agenticpatterns.springai.tools.ToolLoggingAdvisor;
+
 /**
  * Provides a shared ChatClient using Spring AI's auto-configured OpenAI model.
  *
@@ -35,7 +37,7 @@ public class ChatClientConfig {
     @Bean
     public ChatClient routingChatClient(ChatClient.Builder builder) {
         logger.debug("Creating shared routing ChatClient");
-        ChatClient chatClient = builder.build();
+        ChatClient chatClient = builder.defaultAdvisors(new ToolLoggingAdvisor()).build();
         logger.debug("Shared routing ChatClient ready for injection");
         return chatClient;
     }

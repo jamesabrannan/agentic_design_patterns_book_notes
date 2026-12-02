@@ -8,7 +8,20 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import com.jamesabrannan.agenticpatterns.springai.pipeline.PipelineExampleService;
 import com.jamesabrannan.agenticpatterns.springai.routing.service.RoutingExampleService;
+import com.jamesabrannan.agenticpatterns.springai.tools.ToolsExampleService;
 
+/**
+ * Starts the Spring Boot application and runs the selected agentic pattern example.
+ *
+ * @file AgenticpatternsApplication.java
+ * @author James Brannan
+ * @date 2026-11-26
+ * @version 0.0.1-SNAPSHOT
+ * @since 0.0.1-SNAPSHOT
+ * @copyright Copyright (c) 2026 James Brannan.
+ * @license MIT License. See LICENSE in the project root for the full terms.
+ *          SPDX-License-Identifier: MIT
+ */
 @SpringBootApplication
 public class AgenticpatternsApplication implements CommandLineRunner {
 
@@ -16,12 +29,14 @@ public class AgenticpatternsApplication implements CommandLineRunner {
 
     private final RoutingExampleService routingExampleService;
     private final PipelineExampleService pipelineExampleService;
+    private final ToolsExampleService toolsExampleService;
 
     public AgenticpatternsApplication(RoutingExampleService routingExampleService, PipelineExampleService
-    		pipelineExampleService) {
+    		pipelineExampleService, ToolsExampleService toolsExampleService) {
     	
         this.routingExampleService = routingExampleService;
         this.pipelineExampleService = pipelineExampleService;
+        this.toolsExampleService = toolsExampleService;
     }
 
     public static void main(String[] args) {
@@ -40,6 +55,10 @@ public class AgenticpatternsApplication implements CommandLineRunner {
             logger.debug("Running pipeline example");
             pipelineExampleService.runExample();
             logger.debug("Pipeline example finished");
+        } else if (args.length > 0 && "TOOLS".equalsIgnoreCase(args[0])) {
+            logger.debug("Running tools example");
+            toolsExampleService.runExample();
+            logger.debug("Tools example finished");
         } 
         else {
             logger.info("No supported example selected; use ROUTING");

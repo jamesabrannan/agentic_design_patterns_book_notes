@@ -10,6 +10,18 @@ import com.jamesabrannan.agenticpatterns.springai.routing.handlers.InfoHandler;
 import com.jamesabrannan.agenticpatterns.springai.routing.handlers.RequestCategory;
 import com.jamesabrannan.agenticpatterns.springai.routing.handlers.UnclearHandler;
 
+/**
+ * Classifies requests and routes them to the appropriate handler.
+ *
+ * @file CoordinatorAgent.java
+ * @author James Brannan
+ * @date 2026-11-26
+ * @version 0.0.1-SNAPSHOT
+ * @since 0.0.1-SNAPSHOT
+ * @copyright Copyright (c) 2026 James Brannan.
+ * @license MIT License. See LICENSE in the project root for the full terms.
+ *          SPDX-License-Identifier: MIT
+ */
 @Component
 public class CoordinatorAgent {
 

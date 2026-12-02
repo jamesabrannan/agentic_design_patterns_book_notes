@@ -1,0 +1,8 @@
+Create a PDF report with all products and order totals grouped by product. 
+Include each product’s name, available quantity, and unit price. 
+For orders, include the order count, total quantity ordered, 
+and total amount for each product.
+
+Sort both sections by product name, show monetary amounts to two decimal places, 
+and save the report as ./output/output.pdf.
+Then save the report as ./output/output.rtf.
