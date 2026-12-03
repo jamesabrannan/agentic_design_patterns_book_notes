@@ -32,6 +32,17 @@ public class ToolsExampleService {
 	private final DocumentUtility documentUtility;
 	private final ToolCallback productTools;
 	private final OrderTools orderTools;
+	
+	private static final String SYSTEM_PROMPT = """
+	        Create a PDF report with all products and order totals grouped by product.
+	        Include each product’s name, available quantity, and unit price.
+	        For orders, include the order count, total quantity ordered,
+	        and total amount for each product.
+
+	        Sort both sections by product name, show monetary amounts to two decimal places,
+	        and save the report as ./output/output.pdf.
+	        Then save the report as ./output/output.rtf.
+	        """;
 
 
 public ToolsExampleService(ChatClient chatClient, DocumentUtility documentUtility,
@@ -44,21 +55,12 @@ public ToolsExampleService(ChatClient chatClient, DocumentUtility documentUtilit
 
 	public void runExample(){
 		
-		try {
-		Files.createDirectories(Path.of("output"));
-		
-		String userPrompt = new ClassPathResource("userprompt.txt")
-				.getContentAsString(StandardCharsets.UTF_8);
-
 		String response = chatClient.prompt()
-				.user(userPrompt)
+				.user(SYSTEM_PROMPT)
 				.tools(documentUtility, productTools, orderTools)
 				.call()
 				.content();
 		
 		logger.info("{}", response);
-		} catch(IOException exception) {
-			logger.error(exception.getMessage());
-		}
 	}
 }
