@@ -1,0 +1,257 @@
+[
+  {
+    "updatedAt": "2026-12-03T00:42:41.387Z",
+    "createdAt": "2026-12-02T20:35:37.851Z",
+    "id": "cL2YyPRLj55Fivwa",
+    "name": "Tools Example Workflow",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {},
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          -2512,
+          0
+        ],
+        "id": "4c5f6c7f-d499-4373-9b09-fd5915e63739",
+        "name": "When clicking ‘Execute workflow’"
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "{\n  \"prompt\": \"Create a report with all products and order totals grouped by product. Include each product’s name, available quantity, and unit price. For orders, include the order count, total quantity ordered, and total amount for each product. Sort both sections by product name and show monetary amounts to two decimal places. Save the report as PDF and RTF.\"\n}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.5,
+        "position": [
+          -2208,
+          0
+        ],
+        "id": "45ba4b04-f323-4bc2-aaf2-2fce48a2d2b1",
+        "name": "Set Prompt"
+      },
+      {
+        "parameters": {
+          "modelId": {
+            "__rl": true,
+            "value": "chat-latest",
+            "mode": "list",
+            "cachedResultName": "CHAT-LATEST"
+          },
+          "responses": {
+            "values": [
+              {
+                "content": "={{ $json.prompt }}"
+              }
+            ]
+          },
+          "simplify": "={{ $json.prompt }}",
+          "builtInTools": {},
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.openAi",
+        "typeVersion": 2.3,
+        "position": [
+          -1792,
+          0
+        ],
+        "id": "04aa7f42-1581-4c2c-bfc3-cffb6fe91acb",
+        "name": "Message a model",
+        "credentials": {
+          "openAiApi": {
+            "id": "T5fyAY0GHDFA3wrH",
+            "name": "OpenAI account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Get all products from the database, including\neach product's name, quantity, and price.",
+          "operation": "executeQuery",
+          "query": "SELECT name, quantity, price\nFROM Products\nORDER BY name;",
+          "options": {}
+        },
+        "type": "n8n-nodes-sqlite3.sqliteNodeTool",
+        "typeVersion": 2,
+        "position": [
+          -1824,
+          208
+        ],
+        "id": "04cca5a6-db62-4b5d-8b89-ca152db6e5de",
+        "name": "Execute a SQL query in SQLite",
+        "credentials": {
+          "sqliteCredentialsApi": {
+            "id": "RDNBKKzWCrpyOEvT",
+            "name": "SQLite Database account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Get order summaries grouped by product, including each product's ID, name, order count, total quantity, and total amount.\n Products are sorted by name.\n            Only products with orders are included.",
+          "operation": "executeQuery",
+          "query": "SELECT p.id AS product_id,\n       p.name AS product_name,\n       COUNT(*) AS order_count,\n       SUM(o.quantity) AS total_quantity,\n       SUM(o.quantity * o.unit_price) AS total_amount\nFROM Orders o\nJOIN Products p ON p.id = o.product_id\nGROUP BY p.id, p.name\nORDER BY p.name;",
+          "options": {}
+        },
+        "type": "n8n-nodes-sqlite3.sqliteNodeTool",
+        "typeVersion": 2,
+        "position": [
+          -1648,
+          208
+        ],
+        "id": "119fb412-32c5-47f9-87bb-9e6b720b8d6b",
+        "name": "Execute a SQL query in SQLite1",
+        "credentials": {
+          "sqliteCredentialsApi": {
+            "id": "RDNBKKzWCrpyOEvT",
+            "name": "SQLite Database account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "description": "Create and save both PDF and RTF versions of the report. Supply a complete HTML report with headings and simple tables. Returns the two saved file paths. RTF uses basic formatting and does not reproduce arbitrary CSS.",
+          "workflowId": {
+            "__rl": true,
+            "value": "PdfReportSave001",
+            "mode": "list",
+            "cachedResultUrl": "/workflow/PdfReportSave001",
+            "cachedResultName": "Create and Save PDF and RTF Report"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "html": "={{ $fromAI('html', 'Complete product inventory and grouped order totals report as HTML with inline CSS', 'string') }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "html",
+                "displayName": "html",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string",
+                "removed": false
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          }
+        },
+        "id": "8333e7a0-596d-4f84-a81a-921aee113420",
+        "name": "Create and Save PDF and RTF",
+        "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+        "typeVersion": 2.2,
+        "position": [
+          -1472,
+          208
+        ]
+      }
+    ],
+    "connections": {
+      "When clicking ‘Execute workflow’": {
+        "main": [
+          [
+            {
+              "node": "Set Prompt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Prompt": {
+        "main": [
+          [
+            {
+              "node": "Message a model",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Execute a SQL query in SQLite": {
+        "ai_tool": [
+          [
+            {
+              "node": "Message a model",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Execute a SQL query in SQLite1": {
+        "ai_tool": [
+          [
+            {
+              "node": "Message a model",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Create and Save PDF and RTF": {
+        "ai_tool": [
+          [
+            {
+              "node": "Message a model",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "6ee5b9aa-259e-43eb-9d43-48f200a0158f",
+    "activeVersionId": null,
+    "versionCounter": 80,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-02T20:35:37.866Z",
+        "createdAt": "2026-12-02T20:35:37.866Z",
+        "role": "workflow:owner",
+        "workflowId": "cL2YyPRLj55Fivwa",
+        "projectId": "tASghOnvYRjahWhy",
+        "project": {
+          "updatedAt": "2026-11-25T21:53:14.340Z",
+          "createdAt": "2026-11-25T21:51:30.535Z",
+          "id": "tASghOnvYRjahWhy",
+          "name": "James Brannan <jamesabrannan@hushmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "6ebba3fb-55f1-49d8-82ad-42ab4e497efe"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  }
+]

@@ -1,0 +1,205 @@
+[
+  {
+    "updatedAt": "2026-12-03T15:03:49.263Z",
+    "createdAt": "2026-12-02T21:46:53.337Z",
+    "id": "PdfReportSave001",
+    "name": "Create and Save PDF and RTF Report",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "html"
+              }
+            ]
+          }
+        },
+        "id": "cbeb5d6b-c02f-47d1-ad44-7499902f3ff3",
+        "name": "Report HTML Input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "html": "={{ $json.html }}",
+          "fileName": "output.pdf",
+          "options": {
+            "pageSize": "A4",
+            "orientation": "Portrait",
+            "allowRemoteAssets": true
+          }
+        },
+        "type": "n8n-nodes-html2pdf-converter.htmlToPdf",
+        "typeVersion": 2,
+        "position": [
+          256,
+          0
+        ],
+        "id": "cd38f35f-2fc1-48b5-ab8c-e21af5db2006",
+        "name": "HTML to PDF"
+      },
+      {
+        "parameters": {
+          "operation": "write",
+          "fileName": "/files/output/output.pdf",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1.1,
+        "position": [
+          528,
+          0
+        ],
+        "id": "3b64c980-37c4-42a5-bb70-9b2907b445c2",
+        "name": "Read/Write Files from Disk"
+      },
+      {
+        "parameters": {
+          "mode": "raw",
+          "jsonOutput": "{\"success\": true, \"pdf\": \"/files/output/output.pdf\", \"rtf\": \"/files/output/output.rtf\"}",
+          "options": {}
+        },
+        "id": "2fdcc1c6-bafb-4bc0-823b-aa624e355faf",
+        "name": "Saved Report Files",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.5,
+        "position": [
+          1296,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "operation": "write",
+          "fileName": "/files/output/output.rtf",
+          "options": {}
+        },
+        "id": "8c14504a-93ce-45ea-9cc8-8aecc9fcdde8",
+        "name": "Save RTF",
+        "type": "n8n-nodes-base.readWriteFile",
+        "typeVersion": 1.1,
+        "position": [
+          1040,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "jsCode": "// Basic report HTML to RTF: headings, paragraphs, lists, emphasis, and simple tables.\n// CSS, images, and merged table cells are not reproduced.\nconst html = $('Report HTML Input').first().json.html;\nif (typeof html !== 'string' || !html.trim()) throw new Error('Report HTML is required');\nconst entities = {amp:'&',lt:'<',gt:'>',quot:'\"',apos:\"'\",nbsp:' ',ndash:'–',mdash:'—',rsquo:'’',lsquo:'‘',ldquo:'“',rdquo:'”',bull:'•',euro:'€',pound:'£',copy:'©'};\nfunction decode(text) {\n  return text.replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (whole, key) => {\n    if (key[0] === '#') {\n      const value = key[1].toLowerCase() === 'x' ? parseInt(key.slice(2),16) : parseInt(key.slice(1),10);\n      return value > 0 && value <= 0x10ffff ? String.fromCodePoint(value) : '';\n    }\n    return entities[key.toLowerCase()] ?? whole;\n  });\n}\nfunction escapeRtf(text) {\n  let result = '';\n  for (let i=0; i<text.length; i++) {\n    const value=text.charCodeAt(i), char=text[i];\n    if ('\\\\{}'.includes(char)) result += '\\\\' + char;\n    else if (value > 127) result += '\\\\u' + (value > 32767 ? value-65536 : value) + '?';\n    else if (value >= 32) result += char;\n  }\n  return result;\n}\nfunction inline(source) {\n  return source.split(/(<[^>]*>)/g).map(part => {\n    if (/^<br\\b/i.test(part)) return '\\\\line ';\n    if (/^<(b|strong)\\b/i.test(part)) return '{\\\\b ';\n    if (/^<\\/(b|strong)\\s*>/i.test(part)) return '}';\n    if (/^<(i|em)\\b/i.test(part)) return '{\\\\i ';\n    if (/^<\\/(i|em)\\s*>/i.test(part)) return '}';\n    if (part.startsWith('<')) return '';\n    return escapeRtf(decode(part.replace(/\\s+/g,' ')));\n  }).join('');\n}\nfunction table(source) {\n  const rows=[...source.matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr\\s*>/gi)];\n  const cells=rows.map(row=>[...row[1].matchAll(/<(td|th)\\b[^>]*>([\\s\\S]*?)<\\/\\1\\s*>/gi)]);\n  const columns=Math.max(1,...cells.map(row=>row.length));\n  return cells.map(row=>{\n    let result='\\\\trowd\\\\trgaph80\\\\trleft0';\n    for(let i=1;i<=columns;i++) result+='\\\\clbrdrt\\\\brdrs\\\\brdrw10\\\\clbrdrb\\\\brdrs\\\\brdrw10\\\\clbrdrl\\\\brdrs\\\\brdrw10\\\\clbrdrr\\\\brdrs\\\\brdrw10\\\\cellx'+Math.round(9360*i/columns);\n    result+='\\n';\n    for(let i=0;i<columns;i++) {\n      const cell=row[i];\n      result+='\\\\pard\\\\intbl '+(cell ? (cell[1].toLowerCase()==='th' ? '{\\\\b '+inline(cell[2])+'}' : inline(cell[2])) : '')+'\\\\cell ';\n    }\n    return result+'\\\\row\\n';\n  }).join('')+'\\\\pard\\\\par\\n';\n}\nlet source=html.replace(/<!--[\\s\\S]*?-->/g,'').replace(/<(script|style|head)\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>/gi,'');\nsource=source.replace(/^[\\s\\S]*?<body\\b[^>]*>/i,'').replace(/<\\/body>[\\s\\S]*$/i,'');\nconst blocks=/<table\\b[^>]*>[\\s\\S]*?<\\/table\\s*>|<h([1-6])\\b[^>]*>[\\s\\S]*?<\\/h\\1\\s*>|<(p|li)\\b[^>]*>[\\s\\S]*?<\\/\\2\\s*>/gi;\nlet body='', offset=0;\nfor(const match of source.matchAll(blocks)) {\n  const gap=inline(source.slice(offset,match.index)).trim();\n  if(gap) body+='\\\\pard '+gap+'\\\\par\\n';\n  if(/^<table/i.test(match[0])) body+=table(match[0]);\n  else if(match[1]) {\n    const size=[0,36,30,26,24,24,24][Number(match[1])];\n    body+='\\\\pard\\\\sb200\\\\sa100 {\\\\b\\\\fs'+size+' '+inline(match[0])+'}\\\\par\\n';\n  } else body+='\\\\pard\\\\sa100 '+(match[2].toLowerCase()==='li' ? '\\\\bullet\\\\tab ' : '')+inline(match[0])+'\\\\par\\n';\n  offset=match.index+match[0].length;\n}\nconst tail=inline(source.slice(offset)).trim();\nif(tail) body+='\\\\pard '+tail+'\\\\par\\n';\nconst rtf='{\\\\rtf1\\\\ansi\\\\ansicpg1252\\\\deff0\\\\uc1{\\\\fonttbl{\\\\f0 Arial;}}\\\\paperw12240\\\\paperh15840\\\\margl1440\\\\margr1440\\\\margt1440\\\\margb1440\\\\f0\\\\fs22\\n'+body+'}';\nreturn [{json:{fileName:'output.rtf'},binary:{data:await this.helpers.prepareBinaryData(Buffer.from(rtf,'ascii'),'output.rtf','application/rtf')}}];"
+        },
+        "id": "6b9dc22c-3ad1-48cc-850b-0ff0de6dd59f",
+        "name": "HTML to RTF",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          784,
+          0
+        ]
+      }
+    ],
+    "connections": {
+      "Report HTML Input": {
+        "main": [
+          [
+            {
+              "node": "HTML to PDF",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTML to PDF": {
+        "main": [
+          [
+            {
+              "node": "Read/Write Files from Disk",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read/Write Files from Disk": {
+        "main": [
+          [
+            {
+              "node": "HTML to RTF",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Save RTF": {
+        "main": [
+          [
+            {
+              "node": "Saved Report Files",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "HTML to RTF": {
+        "main": [
+          [
+            {
+              "node": "Save RTF",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "callerPolicy": "workflowsFromSameOwner",
+      "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": null,
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "858df9c5-7921-4360-acfb-86f514dd6886",
+    "activeVersionId": "a6433bf8-2a17-4076-8625-8fb574f47e33",
+    "versionCounter": 7,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-02T21:46:53.347Z",
+        "createdAt": "2026-12-02T21:46:53.347Z",
+        "role": "workflow:owner",
+        "workflowId": "PdfReportSave001",
+        "projectId": "tASghOnvYRjahWhy",
+        "project": {
+          "updatedAt": "2026-11-25T21:53:14.340Z",
+          "createdAt": "2026-11-25T21:51:30.535Z",
+          "id": "tASghOnvYRjahWhy",
+          "name": "James Brannan <jamesabrannan@hushmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "6ebba3fb-55f1-49d8-82ad-42ab4e497efe"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  }
+]
