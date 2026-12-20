@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
@@ -28,12 +29,20 @@ import org.springframework.stereotype.Service;
 public class ToolsExampleService {
 
 	private static final Logger logger = LoggerFactory.getLogger(ToolsExampleService.class);
-	private final ChatClient chatClient;
+	private final ChatClient toolChatClient;
 	private final DocumentUtility documentUtility;
 	private final ToolCallback productTools;
 	private final OrderTools orderTools;
 	
 	private static final String SYSTEM_PROMPT = """
+	        You are a product and order reporting assistant.
+	        Retrieve product and order figures using the provided tools.
+	        Do not invent or estimate missing data.
+	        Use the document tools to create requested files.
+	        Only report successful file creation after the tool succeeds.
+	        """;
+
+	private static final String REPORT_REQUEST = """
 	        Create a PDF report with all products and order totals grouped by product.
 	        Include each product’s name, available quantity, and unit price.
 	        For orders, include the order count, total quantity ordered,
@@ -45,9 +54,9 @@ public class ToolsExampleService {
 	        """;
 
 
-public ToolsExampleService(ChatClient chatClient, DocumentUtility documentUtility,
+public ToolsExampleService(@Qualifier("toolChatClient") ChatClient toolChatClient, DocumentUtility documentUtility,
         ToolCallback productTools, OrderRepository orderRepository) {
-    this.chatClient = chatClient;
+    this.toolChatClient = toolChatClient;
     this.documentUtility = documentUtility;
     this.productTools = productTools;
     this.orderTools = new OrderTools(orderRepository);
@@ -55,8 +64,9 @@ public ToolsExampleService(ChatClient chatClient, DocumentUtility documentUtilit
 
 	public void runExample(){
 		
-		String response = chatClient.prompt()
-				.user(SYSTEM_PROMPT)
+		String response = toolChatClient.prompt()
+				.system(SYSTEM_PROMPT)
+				.user(REPORT_REQUEST)
 				.tools(documentUtility, productTools, orderTools)
 				.call()
 				.content();

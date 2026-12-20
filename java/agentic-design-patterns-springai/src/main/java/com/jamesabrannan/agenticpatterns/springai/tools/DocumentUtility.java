@@ -67,7 +67,9 @@ public class DocumentUtility {
                     stream.endText();
                 }
             }
-            document.save(filename);
+            Path outputPath = Path.of(filename).toAbsolutePath();
+            Files.createDirectories(outputPath.getParent());
+            document.save(outputPath.toFile());
         }
     }
 
@@ -128,7 +130,9 @@ public class DocumentUtility {
 	    // The RTF reader wraps and paginates paragraphs within the page margins.
 	    document.insertString(0, text.replace("\r\n", "\n").replace('\r', '\n'), style);
 
-	    try (OutputStream output = Files.newOutputStream(Path.of(filename))) {
+	    Path outputPath = Path.of(filename).toAbsolutePath();
+	    Files.createDirectories(outputPath.getParent());
+	    try (OutputStream output = Files.newOutputStream(outputPath)) {
 	        new RTFEditorKit().write(output, document, 0, document.getLength());
 	    }
 	}

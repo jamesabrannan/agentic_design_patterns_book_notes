@@ -42,10 +42,6 @@ public class ToolLoggingAdvisor implements CallAdvisor {
             return response;
         }
 
-        if (!modelResponse.hasToolCalls()) {
-            log.info("Model returned its answer.");
-        }
-
         for (var result : modelResponse.getResults()) {
             for (var tool : result.getOutput().getToolCalls()) {
                 log.info("Model requested tool: {}", tool.name().replaceAll("[\\r\\n\\t]", " "));
