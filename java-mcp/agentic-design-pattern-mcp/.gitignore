@@ -1,0 +1,10 @@
+# Compiled Java classes and Maven build output
+*.class
+target/
+
+# Eclipse project and workspace configuration
+.project
+.classpath
+.settings/
+.metadata/
+*.launch

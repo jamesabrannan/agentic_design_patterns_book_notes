@@ -1,0 +1,12 @@
+INSERT INTO products (name) VALUES ('Notebook');
+INSERT INTO products (name) VALUES ('Pen');
+INSERT INTO products (name) VALUES ('Pencil');
+INSERT INTO products (name) VALUES ('Eraser');
+INSERT INTO products (name) VALUES ('Ruler');
+INSERT INTO products (name) VALUES ('Stapler');
+INSERT INTO products (name) VALUES ('Folder');
+INSERT INTO products (name) VALUES ('Binder');
+INSERT INTO products (name) VALUES ('Marker');
+INSERT INTO products (name) VALUES ('Highlighter');
+INSERT INTO products (name) VALUES ('Scissors');
+INSERT INTO products (name) VALUES ('Tape');
