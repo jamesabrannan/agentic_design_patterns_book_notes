@@ -1,0 +1,18 @@
+workspace:
+  id: 7fa9d7c9-2a43-4e35-81da-8a2df57c88ee
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/MCP Blog - MCP: 6b32d401972f1b68b7729750
+    ../postman/collections/MCP Blog - API: 32006972-7b241473-16f2-424d-935c-4f0ff2454e24
+
+localResources:
+  specs:
+    - ../postman/specs/MPC Blog - MCP Client/MPC Blog - MCP Client.yaml
+    - ../postman/specs/MCP Blog - API/MCP Blog - API.yaml
+resourceNameMappings:
+  specs:
+    - ../postman/specs/MPC Blog - MCP Client/MPC Blog - MCP Client.yaml: MPC Blog - MCP Client
+    - ../postman/specs/MCP Blog - API/MCP Blog - API.yaml: MCP Blog - API
