@@ -1,0 +1,9 @@
+$kind: http-request
+url: http://localhost:8083/products
+method: GET
+auth:
+  type: basic
+  credentials:
+    username: bob
+    password: "{{auth_password_0p46}}"
+order: 1000
