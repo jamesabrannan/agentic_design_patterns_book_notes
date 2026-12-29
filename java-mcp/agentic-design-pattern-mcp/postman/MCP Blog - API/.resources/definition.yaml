@@ -1,5 +1,0 @@
-$kind: collection
-description: ""
-variables:
-  - key: auth_password_0p46
-    secret: true
