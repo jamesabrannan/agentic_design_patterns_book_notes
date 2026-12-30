@@ -5,12 +5,12 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-import io.modelcontextprotocol.modern.McpSchema.BlobResourceContents;
-import io.modelcontextprotocol.modern.McpSchema.GetPromptResult;
-import io.modelcontextprotocol.modern.McpSchema.PromptMessage;
-import io.modelcontextprotocol.modern.McpSchema.ReadResourceResult;
-import io.modelcontextprotocol.modern.McpSchema.Role;
-import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.spec.McpSchema.BlobResourceContents;
+import io.modelcontextprotocol.spec.McpSchema.GetPromptResult;
+import io.modelcontextprotocol.spec.McpSchema.PromptMessage;
+import io.modelcontextprotocol.spec.McpSchema.ReadResourceResult;
+import io.modelcontextprotocol.spec.McpSchema.Role;
+import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import org.springframework.ai.mcp.annotation.McpPrompt;
 import org.springframework.ai.mcp.annotation.McpResource;
 import org.springframework.ai.mcp.annotation.McpTool;

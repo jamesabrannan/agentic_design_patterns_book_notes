@@ -2,6 +2,7 @@ package com.jamesabrannan.agenticpatterns.mcp.server;
 
 import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
 import io.modelcontextprotocol.server.transport.ServerHttpHeaderValidator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -50,12 +51,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    public ServerHttpHeaderValidator mcpHeaderValidator() {
+    public ServerHttpHeaderValidator mcpHeaderValidator(@Value("${server.port}") int port) {
         return DefaultServerTransportSecurityValidator.builder()
-                .allowedHost("localhost:8082")
-                .allowedHost("127.0.0.1:8082")
-                .allowedOrigin("http://localhost:8082")
-                .allowedOrigin("http://127.0.0.1:8082")
+                .allowedHost("localhost:" + port)
+                .allowedHost("127.0.0.1:" + port)
+                .allowedHost("host.docker.internal:" + port)
+                .allowedOrigin("http://localhost:" + port)
+                .allowedOrigin("http://127.0.0.1:" + port)
                 .build();
     }
 }

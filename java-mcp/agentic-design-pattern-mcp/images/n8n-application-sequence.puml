@@ -1,0 +1,51 @@
+@startuml
+title n8n — Product Demo
+hide footbox
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 240
+participant "n8n workflow" as Flow
+participant "Product Agent" as Agent
+participant "Demo Conversation\nMemory" as Memory
+participant "OpenAI Model" as Model
+participant "Product MCP Tools\nMCP Client Tool" as Client
+participant "SimpleMcp\nn8n profile :8084" as MCP
+participant "SimpleApi\n:8083" as API
+
+Flow -> Flow : Start Product Demo (manual trigger)
+Flow -> Flow : Product Prompts: three named prompts
+Flow -> Flow : Prepare Prompt Sequence: ordered items
+note over Flow,API
+MCP and REST requests use HTTP Basic authentication.
+Tool calls depend on the model's decisions.
+end note
+loop One Prompt at a Time: add, review, delete
+  Flow -> Agent : Current item: $json.prompt
+  Agent -> Memory : Load conversation for $execution.id
+  Memory --> Agent : Earlier exchanges in this execution
+  Agent -> Model : System instruction, prompt, history, tools
+  loop Zero or more model-selected tool calls
+    Model --> Agent : Tool name and arguments
+    Agent -> Client : Invoke selected tool
+    Client -> MCP : MCP tool call (STREAMABLE)
+    MCP -> API : POST /products, GET /products,\nor DELETE /products/{id}
+    API --> MCP : Product JSON or deletion status
+    MCP --> Client : Tool result
+    Client --> Agent : Tool result
+    Agent -> Model : Supply tool result; continue response
+  end
+  Model --> Agent : Final answer
+  Agent -> Memory : Retain exchange in conversation history
+  Agent --> Flow : Agent output; return to loop
+end
+Flow -> Flow : Done output -> Collect Transcript
+Flow -> Flow : Pair prompts with responses;\nreturn transcript.entries JSON
+note over Flow,API
+This workflow uses MCP tools only.
+It does not read the PDF resource or retrieve the MCP prompt.
+end note
+@enduml
