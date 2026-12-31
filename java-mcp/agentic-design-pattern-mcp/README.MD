@@ -1,6 +1,6 @@
 # Simple MCP Demonstration
 
-This project demonstrates an OpenAI command-line client using secured MCP capabilities over an existing secured REST API. The API owns the product data. The MCP server exposes tools, a PDF resource, and a reusable prompt. The command-line client performs the model calls.
+This project demonstrates a Spring AI command-line application and an n8n AI Agent using a secured MCP server over a secured product REST API. The API owns the product data. The MCP server exposes three tools, a PDF resource, and a reusable prompt. The Spring application and n8n communicate separately with OpenAI and the MCP server.
 
 This description was prepared from source inspection. It distinguishes implemented behavior from behavior that depends on the model.
 
@@ -37,6 +37,7 @@ agentic-design-pattern-mcp/
 │       │   └── SecurityConfig.java
 │       └── resources/
 │           ├── application.properties
+│           ├── application-n8n.properties
 │           └── product-catalog.pdf
 └── SimpleApplication/
     ├── pom.xml
@@ -61,22 +62,29 @@ The [parent POM](pom.xml) groups the modules and establishes:
 
 The modules share Maven configuration but remain separate applications. There is no shared Java model module or Java dependency from MCP to SimpleApi. Communication between those applications uses HTTP.
 
+This parent POM is separate from the repository's `java/pom.xml` aggregator. In Eclipse, import this directory with **Existing Maven Projects** to discover the parent and its three modules. The [Postman requests](postman/readme.md), [diagrams](images), and [n8n workflow export](../../n8n/workflows/mcp-client-example-workflow.json) accompany the Java applications.
+
 ```mermaid
 flowchart LR
     CLI["SimpleApplication<br/>Command-line client"]
     AI["OpenAI"]
     MCP["SimpleMcp<br/>127.0.0.1:8082/mcp"]
+    N8N["n8n AI Agent"]
+    MCPN["SimpleMcp, n8n profile<br/>127.0.0.1:8084/mcp"]
     API["SimpleApi<br/>Port 8083"]
     DB[("In-memory H2")]
     PDF["Static catalog PDF"]
     CLI <-->|Model requests and tool results| AI
     CLI <-->|Modern MCP + Basic Auth| MCP
     MCP <-->|REST + Basic Auth| API
-    API <--> DB
+    API <-->|JDBC| DB
     MCP --> PDF
+    N8N <-->|Model requests and tool results| AI
+    N8N <-->|Streamable HTTP MCP + Basic Auth| MCPN
+    MCPN <-->|REST + Basic Auth| API
 ```
 
-Only SimpleApplication calls OpenAI.
+SimpleApplication's ChatClient and n8n's AI Agent send conversations and tool definitions to OpenAI. When the model requests a tool, the host invokes it through its MCP client, receives the result, and sends that result to OpenAI. SimpleMcp executes the exposed operations and calls SimpleApi for product data.
 
 ## 2. SimpleApi: product storage and REST endpoints
 
@@ -235,6 +243,22 @@ simple.api.base-url=http://localhost:8083
 
 The endpoint is `http://localhost:8082/mcp`. It explicitly uses the modern MCP protocol and synchronous handlers, rather than the older session-based initialization model.
 
+The same application also supplies an `n8n` Spring profile. Spring loads the shared settings from `application.properties`, then overrides two properties from [application-n8n.properties](SimpleMcp/src/main/resources/application-n8n.properties):
+
+```properties
+server.port=8084
+spring.ai.mcp.server.protocol=STREAMABLE
+```
+
+| Configuration | Protocol setting | Endpoint | Clients |
+|---|---|---|---|
+| Default, with no active profile | `MODERN` | `http://localhost:8082/mcp` | SimpleApplication and Postman |
+| `n8n` profile | `STREAMABLE` | `http://127.0.0.1:8084/mcp` | n8n MCP Client Tool |
+
+Both configurations use HTTP. `MODERN` selects the July 28, 2026 MCP revision, where requests carry their protocol and capability information. `STREAMABLE` selects the earlier Streamable HTTP implementation with initialization and session support. The n8n 2.48.6 client used for this demonstration worked with `STREAMABLE`; its connection to `MODERN` failed with `Missing required header: Mcp-Method`. Recheck compatibility when using another client version.
+
+The profiles share the same tools, resource, prompt, credentials, and downstream API. They are runtime configurations of one build. Two instances can run together on their different ports.
+
 ProductMcpService contains five exposed operations:
 
 | MCP capability | Name or URI | Purpose |
@@ -346,20 +370,25 @@ The MCP SecurityConfig defines the same Bob account and protects `/mcp`:
 
 All five exposed methods carry `@PreAuthorize("hasRole('USER')")`. Discovery requests are protected by the HTTP filter even though they do not invoke those five methods.
 
-The server is explicitly synchronous. In the installed modern WebMVC implementation, nonstreaming synchronous handlers execute on the subscribing request thread. That is the basis for retaining the authenticated Spring security context in this configuration. Changing to asynchronous or streaming execution would require another review.
+The server uses synchronous WebMVC handling. Method authorization evaluates the authenticated caller through Spring's bean proxies. If execution is moved to asynchronous or streaming handlers, verify that the authenticated security context reaches those handlers.
 
 Host and Origin validation accompanies the explicit loopback binding:
 
 ```java
-return DefaultServerTransportSecurityValidator.builder()
-        .allowedHost("localhost:8082")
-        .allowedHost("127.0.0.1:8082")
-        .allowedOrigin("http://localhost:8082")
-        .allowedOrigin("http://127.0.0.1:8082")
-        .build();
+@Bean
+public ServerHttpHeaderValidator mcpHeaderValidator(
+        @Value("${server.port}") int port) {
+    return DefaultServerTransportSecurityValidator.builder()
+            .allowedHost("localhost:" + port)
+            .allowedHost("127.0.0.1:" + port)
+            .allowedHost("host.docker.internal:" + port)
+            .allowedOrigin("http://localhost:" + port)
+            .allowedOrigin("http://127.0.0.1:" + port)
+            .build();
+}
 ```
 
-A browser client supplying a different Origin may be rejected. The CSRF exception is limited to the MCP endpoint paths.
+A browser client supplying a different Origin may be rejected. The entries use the active server port, so the validator supports either profile. The CSRF exception is limited to the MCP endpoint paths. Host and origin validation supplements authentication; the allowed Docker hostname does not change the server's loopback binding.
 
 Incoming MCP credentials are not forwarded to SimpleApi. MCP authenticates its caller, then uses its own fixed Bob credentials downstream.
 
@@ -480,7 +509,7 @@ The implementation assumes our known server returns one binary resource and one 
 | Human approval before deletion? | No. The scripted demo authorizes and performs it automatically. |
 | PDF synchronized with H2? | No. It remains the original static catalog. |
 | PDF bytes sent to OpenAI? | No. PDFBox extracts text locally; that text is sent. |
-| MCP server needs an OpenAI key? | No. Only SimpleApplication does. |
+| MCP server needs an OpenAI key? | No. SimpleApplication and n8n's OpenAI node use their own configured credentials. |
 | Catalog-summary request has tools available? | Yes. It reuses the same tool-enabled ChatClient. |
 
 The fourth request supplies everything needed for summarization, but its ChatClient still exposes product tools. The code does not explicitly disable them for that request.
@@ -500,4 +529,112 @@ This remains intentionally small:
 
 SimpleApi does not explicitly bind to loopback in its configuration; SimpleMcp does. Both use HTTP and fixed demonstration passwords.
 
-The user reported successful REST operations, MCP operations through Postman, and successful secured API/MCP use. Codex has not run the complete current OpenAI client, including its final authentication and PDF-summary additions. Successful authenticated requests do not, by themselves, isolate and prove method-security checks separately from HTTP checks.
+Basic authentication and the fixed account keep the local example small. A production deployment needs HTTPS, managed credentials, appropriate authorization, and business validation. MCP's standardized HTTP authorization flow builds on OAuth; this demo does not implement that flow. The server's downstream requests use an application identity rather than delegated caller identity.
+
+This README describes the checked-in source and workflow export. Updating it did not execute model calls, start services, or perform product operations. Successful authenticated requests alone do not isolate method authorization from HTTP authorization.
+
+## 13. Running the Java applications
+
+Use Java 17 and Maven. Open a separate terminal for each server and keep it running. The commands below start from this parent project directory.
+
+Start the API:
+
+```powershell
+Set-Location SimpleApi
+mvn spring-boot:run
+```
+
+In another terminal, start the default MCP instance:
+
+```powershell
+Set-Location SimpleMcp
+mvn spring-boot:run
+```
+
+Run SimpleApplication from a third terminal with `OPENAI_API_KEY` already set in its process environment:
+
+```powershell
+Set-Location SimpleApplication
+mvn spring-boot:run
+```
+
+Optionally set `OPENAI_MODEL` to override `gpt-5.4-mini`. The runner automatically sends three product requests and a fourth catalog summary request. It prints each request and final response. A request can involve several model and tool exchanges. A partial run may add a product without reaching the delete step.
+
+For n8n, start another MCP instance from the parent directory in its own terminal:
+
+```powershell
+Set-Location SimpleMcp
+mvn spring-boot:run "-Dspring-boot.run.profiles=n8n"
+```
+
+In Eclipse, select the corresponding main class:
+
+| Module | Main class |
+|---|---|
+| SimpleApi | `com.jamesabrannan.agenticpatterns.mcp.api.SimpleApiApplication` |
+| SimpleMcp | `com.jamesabrannan.agenticpatterns.mcp.server.SimpleMcpApplication` |
+| SimpleApplication | `com.jamesabrannan.agenticpatterns.mcp.application.SimpleApplication` |
+
+For the second MCP launch configuration, add `--spring.profiles.active=n8n` to **Program arguments**. Leave it out of the default MCP configuration. Set the OpenAI environment variables in the client configuration's **Environment** tab.
+
+## 14. The n8n MCP client workflow
+
+Import [mcp-client-example-workflow.json](../../n8n/workflows/mcp-client-example-workflow.json) into n8n. The export contains the nine-node **MCP Client Example** workflow and credential references, not credential values. Select your own OpenAI and Header Auth credentials after importing.
+
+| Node | Purpose |
+|---|---|
+| Start Product Demo | Manual Trigger |
+| Product Prompts | Store the three Java demo requests in JSON fields |
+| Prepare Prompt Sequence | Convert those fields into three ordered items |
+| One Prompt at a Time | Loop Over Items with a batch size of one |
+| Product Agent | Interpret each prompt and choose product tools |
+| OpenAI Model | Supply the model; the export selects `chat-latest` |
+| Product MCP Tools | MCP Client Tool connected to the agent's Tool connector |
+| Demo Conversation Memory | Simple Memory shared by the three iterations |
+| Collect Transcript | Pair requests and final answers into one JSON document |
+
+The Spring client defaults to `gpt-5.4-mini`, so its model differs from the workflow's saved selection. The prompts and system instruction match, but output can vary. Select the same available model in both clients if you want to compare them with matching model settings.
+
+Configure Product MCP Tools with endpoint `http://127.0.0.1:8084/mcp` and Header Auth:
+
+```text
+Name: Authorization
+Value: Basic Ym9iOnBhc3N3b3Jk
+```
+
+This is the Basic header for the demo account `bob:password`. Header Auth sends a literal header; it does not construct Basic authentication from separate username and password fields.
+
+The loop sends `{{ $json.prompt }}` to Product Agent and returns the agent's output to the loop. Simple Memory uses `{{ $execution.id }}` as its session key and retains ten interactions. All three requests in an execution share the conversation; the next execution starts with a different key. The retained answers supply the created product ID to the delete request.
+
+The loop's done output feeds Collect Transcript. Its Code node checks for three prompts and three nonempty responses and returns `transcript.entries`, with `step`, `operation`, `request`, and `response` for each exchange. This records final answers rather than every tool call. Inspect the execution details for actual tool arguments and results.
+
+The n8n nodes used here expose tools, so this workflow demonstrates the three product requests. SimpleApplication also demonstrates resource reading and prompt retrieval. The PDF summary is not part of the n8n workflow.
+
+### Docker networking
+
+The repository's [n8n Compose service](../../n8n/compose.yml) uses `network_mode: host`. The demonstrated Windows setup enables Docker Desktop's host networking feature, available in version 4.34 and later. This lets n8n reach the loopback-bound MCP server at `127.0.0.1:8084` without changing Spring's address.
+
+From the repository's `n8n` directory, with its referenced `.env` file configured:
+
+```powershell
+docker compose up -d
+```
+
+Open [n8n](http://localhost:5678). Host networking replaces published port mappings, so Docker Desktop may not show a clickable published-port URL. This loopback configuration is specific to the demonstrated local setup; n8n Cloud requires a reachable server address.
+
+## 15. Testing with Postman
+
+Use the [Postman folder and walkthrough](postman/readme.md) for the saved REST and MCP requests. Start SimpleApi on port 8083 and the default MCP instance on port 8082. Supply `password` for each collection's `auth_password_0p46` secret variable.
+
+For MCP, use Postman's MCP request interface at `http://localhost:8082/mcp` with Basic authentication, then load capabilities. Select `getProducts`, `addProduct`, or `deleteProduct` and supply the required arguments. Record the ID returned by your add operation before deleting. The saved **Load Capabilities** request currently contains an `addProduct` call for **Lava Lamp**; inspect its message before running it.
+
+Postman can also read `products://catalog` and retrieve `summarize-catalog`. A resource read returns Base64 PDF content; a prompt request returns instructions. These direct Postman operations make no OpenAI calls. SimpleApplication supplies the extracted PDF text and prompt instructions to OpenAI for the summary.
+
+## Further reading
+
+- [Spring AI MCP](https://docs.spring.io/spring-ai/reference/mcp/index.html)
+- [Modern server configuration](https://docs.spring.io/spring-ai/reference/mcp/server/modern.html)
+- [Modern client configuration](https://docs.spring.io/spring-ai/reference/mcp/client/modern.html)
+- [Postman MCP requests](https://learning.postman.com/docs/use/send-requests/protocols/mcp-requests/overview)
+
+> **Note:** This document was generated by Codex.
